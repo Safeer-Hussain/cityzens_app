@@ -44,7 +44,7 @@ This backlog defines 25 granular, production-ready engineering sprints. Promptin
   - Smart heuristic suggestions for alternative lecture sections.
   - Interactive weekly schedule grid supporting landscape master-detail view.
 
-- [ ] **Sprint 09: Research Paper PDF Reader & Local Annotation Sync**
+- [x] **Sprint 09: Research Paper PDF Reader & Local Annotation Sync**
   - Clean embedded document viewer for course syllabus and lecture notes.
   - Highlight and sticky note annotations stored in relational SQLite tables.
   - Export annotated reading notes directly to AI Academic Tutor.

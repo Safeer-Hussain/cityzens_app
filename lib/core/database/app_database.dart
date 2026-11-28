@@ -262,6 +262,39 @@ class AppDatabase {
       )
     ''');
 
+    await _db!.execute('''
+      CREATE TABLE IF NOT EXISTS research_documents (
+        id TEXT PRIMARY KEY,
+        course_code TEXT NOT NULL,
+        title TEXT NOT NULL,
+        authors TEXT NOT NULL,
+        doc_type TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        file_size_label TEXT NOT NULL,
+        published_year INTEGER NOT NULL,
+        page_count INTEGER NOT NULL,
+        last_read_page INTEGER NOT NULL DEFAULT 1,
+        pages_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+
+    await _db!.execute('''
+      CREATE TABLE IF NOT EXISTS document_annotations (
+        id TEXT PRIMARY KEY,
+        document_id TEXT NOT NULL,
+        page_number INTEGER NOT NULL,
+        paragraph_index INTEGER NOT NULL,
+        excerpt_text TEXT NOT NULL,
+        sticky_note TEXT NOT NULL,
+        annotation_type TEXT NOT NULL,
+        color_token TEXT NOT NULL DEFAULT 'primary',
+        is_exported_to_tutor INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
     final transcriptCount =
         Sqflite.firstIntValue(
           await _db!.rawQuery('SELECT COUNT(*) FROM academic_transcripts'),
@@ -324,6 +357,15 @@ class AppDatabase {
         0;
     if (timetableSlotCount == 0) {
       await _seedTimetableSlots(_db!);
+    }
+
+    final researchDocCount =
+        Sqflite.firstIntValue(
+          await _db!.rawQuery('SELECT COUNT(*) FROM research_documents'),
+        ) ??
+        0;
+    if (researchDocCount == 0) {
+      await _seedResearchDocuments(_db!);
     }
   }
 
@@ -647,6 +689,39 @@ class AppDatabase {
         end_time_minutes INTEGER NOT NULL,
         is_lab INTEGER NOT NULL DEFAULT 0,
         is_enrolled INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE research_documents (
+        id TEXT PRIMARY KEY,
+        course_code TEXT NOT NULL,
+        title TEXT NOT NULL,
+        authors TEXT NOT NULL,
+        doc_type TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        file_size_label TEXT NOT NULL,
+        published_year INTEGER NOT NULL,
+        page_count INTEGER NOT NULL,
+        last_read_page INTEGER NOT NULL DEFAULT 1,
+        pages_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE document_annotations (
+        id TEXT PRIMARY KEY,
+        document_id TEXT NOT NULL,
+        page_number INTEGER NOT NULL,
+        paragraph_index INTEGER NOT NULL,
+        excerpt_text TEXT NOT NULL,
+        sticky_note TEXT NOT NULL,
+        annotation_type TEXT NOT NULL,
+        color_token TEXT NOT NULL DEFAULT 'primary',
+        is_exported_to_tutor INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
       )
     ''');
   }
@@ -974,6 +1049,9 @@ class AppDatabase {
 
     // 12. Seed Academic Timetable Slots & Conflict Scenarios
     await _seedTimetableSlots(db);
+
+    // 13. Seed Research Documents & Local Annotations
+    await _seedResearchDocuments(db);
   }
 
   static Future<void> _seedTranscripts(Database db) async {
@@ -2620,6 +2698,241 @@ class AppDatabase {
 
     for (final s in slots) {
       await db.insert('timetable_slots', s);
+    }
+  }
+
+  static Future<void> _seedResearchDocuments(Database db) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    final documents = [
+      {
+        'id': 'doc_cs401_syllabus',
+        'course_code': 'CS-401',
+        'title': 'CS-401 Syllabus & Raft Consensus Specification',
+        'authors': 'Dr. Aris Thorne',
+        'doc_type': 'Syllabus',
+        'file_name': 'CS401_Raft_Syllabus_2026.pdf',
+        'file_size_label': '1.8 MB',
+        'published_year': 2026,
+        'page_count': 3,
+        'last_read_page': 1,
+        'pages_json': jsonEncode([
+          {
+            'page_number': 1,
+            'heading': '1. Course Objectives & Fault-Tolerant State Machines',
+            'paragraphs': [
+              'CS-401 examines production distributed consensus protocols with an emphasis on understandability, deterministic log replication, and safety under asymmetric network partitions.',
+              'Raft decomposes consensus into three orthogonal subproblems: leader election, log replication, and safety invariants guaranteeing state machine linearizability across 2f + 1 cluster replicas.',
+              'Evaluation Breakdown: 30% Clustered Raft Lab Implementation, 25% Midterm Systems Exam, 25% Final Examination, and 20% Byzantine Fault Tolerance Research Seminar.',
+            ],
+          },
+          {
+            'page_number': 2,
+            'heading': '2. Leader Election & Term Monotonicity',
+            'paragraphs': [
+              'Time in Raft is divided into logical terms of arbitrary length numbered with consecutive integers. Every server stores a currentTerm index that increases monotonically across restarts via persistent write-ahead logs.',
+              'Randomized election timeouts between 150ms and 300ms prevent split votes from synchronizing indefinitely during simultaneous candidate transitions.',
+              'A candidate wins an election only after collecting RequestVote grants from a strict majority quorum of nodes matching at least its own log up-to-dateness tuple (lastLogTerm, lastLogIndex).',
+            ],
+          },
+          {
+            'page_number': 3,
+            'heading': '3. Log Compaction & Snapshot Streaming',
+            'paragraphs': [
+              'As clusters execute client commands over weeks of operation, unbounded replicated logs exhaust local NVMe storage and lengthen recovery replay windows.',
+              'Each replica independently snapshots committed prefix state up to lastIncludedIndex, discarding prior log entries while retaining membership configuration metadata.',
+            ],
+          },
+        ]),
+        'created_at': now - 86400000 * 5,
+      },
+      {
+        'id': 'doc_cs405_impeller',
+        'course_code': 'CS-405',
+        'title': 'Impeller Rendering Pipeline & Vulkan Frame Budgeting',
+        'authors': 'Prof. Evelyn Vance',
+        'doc_type': 'Lecture Notes',
+        'file_name': 'CS405_Impeller_Vulkan_Notes.pdf',
+        'file_size_label': '2.6 MB',
+        'published_year': 2026,
+        'page_count': 3,
+        'last_read_page': 1,
+        'pages_json': jsonEncode([
+          {
+            'page_number': 1,
+            'heading': '1. Precompiled AOT Shaders & Zero Runtime Jank',
+            'paragraphs': [
+              'Unlike legacy runtime SkSL compilation backends, Impeller compiles all tessellation and fragment shaders ahead of time into deterministic SPIR-V and Metal bundles during app packaging.',
+              'By decoupling display list recording on the UI thread from command buffer encoding on the raster thread, 120Hz mobile displays retain strict 8.3ms total frame budgets.',
+            ],
+          },
+          {
+            'page_number': 2,
+            'heading': '2. Mali & Adreno Vulkan Driver Workarounds',
+            'paragraphs': [
+              'Certain physical MediaTek and mid-tier Mali GPU drivers exhibit swapchain surface synchronization faults when multiple transparent render passes overlap without explicit barrier transitions.',
+              'Production mobile architects benchmark physical targets early and expose explicit software-rasterizer or OpenGL ES fallback manifests where driver bugs surface.',
+            ],
+          },
+          {
+            'page_number': 3,
+            'heading': '3. Subpass Render Targets & Repaint Boundaries',
+            'paragraphs': [
+              'Wrapping animated telemetry charts inside RepaintBoundary isolates layer invalidation so static card typography is never re-rasterized during high-frequency state updates.',
+              'Keep scene graph nesting shallow and avoid saveLayer calls inside scrolling SliverList builders.',
+            ],
+          },
+        ]),
+        'created_at': now - 86400000 * 4,
+      },
+      {
+        'id': 'doc_ai410_attention',
+        'course_code': 'AI-410',
+        'title': 'Sparse KV-Cache Quantization in Edge Transformers',
+        'authors': 'Dr. Marcus Holloway & Safeer Hussain',
+        'doc_type': 'Research Paper',
+        'file_name': 'AI410_Edge_KVCache_Paper.pdf',
+        'file_size_label': '3.4 MB',
+        'published_year': 2026,
+        'page_count': 3,
+        'last_read_page': 1,
+        'pages_json': jsonEncode([
+          {
+            'page_number': 1,
+            'heading': 'Abstract & Mobile Inference Memory Bottlenecks',
+            'paragraphs': [
+              'Autoregressive decoding of transformer models on embedded mobile NPUs is strictly memory-bandwidth bound due to repeated Key-Value (KV) tensor fetches across multi-head attention layers.',
+              'We introduce Adaptive Group-wise INT4 KV Quantization with heavy-hitter attention sink preservation, trimming peak RAM allocation by 64% within a negligible 0.4% perplexity delta.',
+            ],
+          },
+          {
+            'page_number': 2,
+            'heading': '2. Attention Sink Tokens & Pruning Heuristics',
+            'paragraphs': [
+              'Empirical head maps confirm that initial system-prompt tokens accumulate disproportionate softmax weight regardless of sliding window distance.',
+              'Evicting middle low-salience tokens while locking initial sink slots maintains coherent multi-turn academic tutoring beyond 8k context lengths.',
+            ],
+          },
+          {
+            'page_number': 3,
+            'heading': '3. Edge Latency Benchmarks',
+            'paragraphs': [
+              'On mid-range 8-core ARMv9 SoCs, our quantized attention kernel achieves 38 tokens/second sustained generation with zero thermal throttling over 5-minute study sessions.',
+            ],
+          },
+        ]),
+        'created_at': now - 86400000 * 3,
+      },
+      {
+        'id': 'doc_se420_tla',
+        'course_code': 'SE-420',
+        'title': 'Formal Verification of Offline Sync Using TLA+',
+        'authors': 'Dr. Donald Knuth',
+        'doc_type': 'Lecture Notes',
+        'file_name': 'SE420_TLA_Offline_Sync.pdf',
+        'file_size_label': '1.5 MB',
+        'published_year': 2026,
+        'page_count': 2,
+        'last_read_page': 1,
+        'pages_json': jsonEncode([
+          {
+            'page_number': 1,
+            'heading': '1. State Invariants & Temporal Liveness Properties',
+            'paragraphs': [
+              'Formal methods express system safety invariants as predicates that must hold across every reachable state transition generated by the TLC model checker.',
+              'When modeling local SQLite optimistic mutations alongside eventual server reconciliation, causal vector clocks prevent silent lost-update anomalies.',
+            ],
+          },
+          {
+            'page_number': 2,
+            'heading': '2. Refinement Mappings to Clean Architecture',
+            'paragraphs': [
+              'Repository interfaces enforce atomic write-ahead transactions so crashed asynchronous workers leave domain tables strictly consistent on cold reboot.',
+            ],
+          },
+        ]),
+        'created_at': now - 86400000 * 2,
+      },
+      {
+        'id': 'doc_sec430_zkp',
+        'course_code': 'SEC-430',
+        'title': 'Zero-Knowledge Campus Credential Proofs Syllabus',
+        'authors': 'Prof. Adi Shamir',
+        'doc_type': 'Syllabus',
+        'file_name': 'SEC430_ZKP_Credentials_Syllabus.pdf',
+        'file_size_label': '2.1 MB',
+        'published_year': 2026,
+        'page_count': 2,
+        'last_read_page': 1,
+        'pages_json': jsonEncode([
+          {
+            'page_number': 1,
+            'heading': '1. Privacy-Preserving Student Verification',
+            'paragraphs': [
+              'SEC-430 explores interactive and non-interactive zero-knowledge proofs (zk-SNARKs, Bulletproofs) applied to verifiable offline campus admission slips and dining ledgers.',
+              'Students prove enrollment validity or age threshold compliance at turnstiles without exposing raw transcript identifiers or longitudinal location history.',
+            ],
+          },
+          {
+            'page_number': 2,
+            'heading': '2. Cryptographic Checksums & HMAC Rotation',
+            'paragraphs': [
+              'Coursework Lab 2 implements SHA-256 HMAC token signing with offline key verification for optical exam hall seat passes.',
+            ],
+          },
+        ]),
+        'created_at': now - 86400000,
+      },
+    ];
+
+    for (final doc in documents) {
+      await db.insert('research_documents', doc);
+    }
+
+    final annotations = [
+      {
+        'id': 'ann_cs401_01',
+        'document_id': 'doc_cs401_syllabus',
+        'page_number': 1,
+        'paragraph_index': 1,
+        'excerpt_text': 'Raft decomposes consensus into three orthogonal subproblems: leader election, log replication, and safety invariants guaranteeing state machine linearizability across 2f + 1 cluster replicas.',
+        'sticky_note': 'Exam Focus: Be ready to diagram all 3 Raft invariants and derive the 2f + 1 majority quorum rule.',
+        'annotation_type': 'both',
+        'color_token': 'primary',
+        'is_exported_to_tutor': 0,
+        'created_at': now - 7200000,
+        'updated_at': now - 7200000,
+      },
+      {
+        'id': 'ann_cs401_02',
+        'document_id': 'doc_cs401_syllabus',
+        'page_number': 2,
+        'paragraph_index': 1,
+        'excerpt_text': 'Randomized election timeouts between 150ms and 300ms prevent split votes from synchronizing indefinitely during simultaneous candidate transitions.',
+        'sticky_note': 'Compare Raft randomized election timers vs. Paxos dueling proposers in Lab 3 report.',
+        'annotation_type': 'both',
+        'color_token': 'secondary',
+        'is_exported_to_tutor': 0,
+        'created_at': now - 3600000,
+        'updated_at': now - 3600000,
+      },
+      {
+        'id': 'ann_cs405_01',
+        'document_id': 'doc_cs405_impeller',
+        'page_number': 1,
+        'paragraph_index': 0,
+        'excerpt_text': 'Impeller compiles all tessellation and fragment shaders ahead of time into deterministic SPIR-V and Metal bundles during app packaging.',
+        'sticky_note': 'Key advantage over Skia SkSL warmup: eliminates first-frame animation jank on mobile.',
+        'annotation_type': 'both',
+        'color_token': 'tertiary',
+        'is_exported_to_tutor': 0,
+        'created_at': now - 1800000,
+        'updated_at': now - 1800000,
+      },
+    ];
+
+    for (final ann in annotations) {
+      await db.insert('document_annotations', ann);
     }
   }
 }

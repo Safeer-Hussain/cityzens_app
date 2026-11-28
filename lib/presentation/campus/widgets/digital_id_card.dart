@@ -7,6 +7,7 @@ import '../../flashcards/flashcard_deck_builder_view.dart';
 import '../../cafeteria/cafeteria_hub_view.dart';
 import '../../parking/parking_radar_view.dart';
 import '../../timetable/timetable_resolver_view.dart';
+import '../../research_reader/research_reader_view.dart';
 
 class DigitalIdCard extends StatelessWidget {
   final VoidCallback? onLongPressVersion;
@@ -501,6 +502,49 @@ class DigitalIdCard extends StatelessWidget {
                           'Academic Timetable & Conflict Resolver',
                           style: TextStyle(
                             color: colors.primary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                // Quick Access 8: Research Paper PDF Reader & Annotation Sync
+                InkWell(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ResearchReaderView(),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.tertiary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: colors.tertiary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.picture_as_pdf_rounded,
+                          size: 14,
+                          color: colors.tertiary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Research Paper PDF Reader & Annotation Sync',
+                          style: TextStyle(
+                            color: colors.tertiary,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),

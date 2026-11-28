@@ -338,6 +338,39 @@ Future<AppDatabase> createTestDatabase() async {
         )
       ''');
 
+      await db.execute('''
+        CREATE TABLE research_documents (
+          id TEXT PRIMARY KEY,
+          course_code TEXT NOT NULL,
+          title TEXT NOT NULL,
+          authors TEXT NOT NULL,
+          doc_type TEXT NOT NULL,
+          file_name TEXT NOT NULL,
+          file_size_label TEXT NOT NULL,
+          published_year INTEGER NOT NULL,
+          page_count INTEGER NOT NULL,
+          last_read_page INTEGER NOT NULL DEFAULT 1,
+          pages_json TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE document_annotations (
+          id TEXT PRIMARY KEY,
+          document_id TEXT NOT NULL,
+          page_number INTEGER NOT NULL,
+          paragraph_index INTEGER NOT NULL,
+          excerpt_text TEXT NOT NULL,
+          sticky_note TEXT NOT NULL,
+          annotation_type TEXT NOT NULL,
+          color_token TEXT NOT NULL DEFAULT 'primary',
+          is_exported_to_tutor INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+
       // Seed core test course
       await db.insert('courses', {
         'id': 'crs_01',
@@ -1213,6 +1246,145 @@ Future<AppDatabase> createTestDatabase() async {
 
       for (final s in slots) {
         await db.insert('timetable_slots', s);
+      }
+
+      // Seed Research Documents & Local Annotations
+      final nowMs = now.millisecondsSinceEpoch;
+      final researchDocs = [
+        {
+          'id': 'doc_cs401_syllabus',
+          'course_code': 'CS-401',
+          'title': 'CS-401 Syllabus & Raft Consensus Specification',
+          'authors': 'Dr. Aris Thorne',
+          'doc_type': 'Syllabus',
+          'file_name': 'CS401_Raft_Syllabus_2026.pdf',
+          'file_size_label': '1.8 MB',
+          'published_year': 2026,
+          'page_count': 3,
+          'last_read_page': 1,
+          'pages_json': jsonEncode([
+            {
+              'page_number': 1,
+              'heading': '1. Course Objectives & Fault-Tolerant State Machines',
+              'paragraphs': [
+                'CS-401 examines production distributed consensus protocols with an emphasis on understandability and deterministic log replication.',
+                'Raft decomposes consensus into three orthogonal subproblems: leader election, log replication, and safety invariants guaranteeing linearizability across 2f + 1 replicas.',
+              ],
+            },
+            {
+              'page_number': 2,
+              'heading': '2. Leader Election & Term Monotonicity',
+              'paragraphs': [
+                'Time in Raft is divided into logical terms numbered with consecutive integers.',
+                'Randomized election timeouts between 150ms and 300ms prevent split votes from synchronizing indefinitely.',
+              ],
+            },
+            {
+              'page_number': 3,
+              'heading': '3. Log Compaction & Snapshots',
+              'paragraphs': [
+                'Each replica independently snapshots committed prefix state up to lastIncludedIndex.',
+              ],
+            },
+          ]),
+          'created_at': nowMs - 86400000 * 5,
+        },
+        {
+          'id': 'doc_cs405_impeller',
+          'course_code': 'CS-405',
+          'title': 'Impeller Rendering Pipeline & Vulkan Frame Budgeting',
+          'authors': 'Prof. Evelyn Vance',
+          'doc_type': 'Lecture Notes',
+          'file_name': 'CS405_Impeller_Vulkan_Notes.pdf',
+          'file_size_label': '2.6 MB',
+          'published_year': 2026,
+          'page_count': 2,
+          'last_read_page': 1,
+          'pages_json': jsonEncode([
+            {
+              'page_number': 1,
+              'heading': '1. Precompiled AOT Shaders & Zero Runtime Jank',
+              'paragraphs': [
+                'Impeller compiles all tessellation and fragment shaders ahead of time into deterministic SPIR-V and Metal bundles during app packaging.',
+                'By decoupling display list recording from command buffer encoding, 120Hz mobile displays keep strict 8.3ms budgets.',
+              ],
+            },
+            {
+              'page_number': 2,
+              'heading': '2. Driver Fallbacks',
+              'paragraphs': [
+                'Exposing explicit OpenGL ES fallback manifests prevents Vulkan driver crashes on Mali targets.',
+              ],
+            },
+          ]),
+          'created_at': nowMs - 86400000 * 4,
+        },
+        {
+          'id': 'doc_ai410_attention',
+          'course_code': 'AI-410',
+          'title': 'Sparse KV-Cache Quantization in Edge Transformers',
+          'authors': 'Dr. Marcus Holloway & Safeer Hussain',
+          'doc_type': 'Research Paper',
+          'file_name': 'AI410_Edge_KVCache_Paper.pdf',
+          'file_size_label': '3.4 MB',
+          'published_year': 2026,
+          'page_count': 2,
+          'last_read_page': 1,
+          'pages_json': jsonEncode([
+            {
+              'page_number': 1,
+              'heading': 'Abstract & Mobile Inference Memory Bottlenecks',
+              'paragraphs': [
+                'Adaptive Group-wise INT4 KV Quantization trims peak RAM allocation by 64% within a 0.4% perplexity delta.',
+              ],
+            },
+            {
+              'page_number': 2,
+              'heading': '2. Attention Sink Tokens',
+              'paragraphs': [
+                'Locking initial sink slots preserves coherent multi-turn academic tutoring beyond 8k context lengths.',
+              ],
+            },
+          ]),
+          'created_at': nowMs - 86400000 * 3,
+        },
+      ];
+
+      for (final d in researchDocs) {
+        await db.insert('research_documents', d);
+      }
+
+      final annotations = [
+        {
+          'id': 'ann_cs401_01',
+          'document_id': 'doc_cs401_syllabus',
+          'page_number': 1,
+          'paragraph_index': 1,
+          'excerpt_text': 'Raft decomposes consensus into three orthogonal subproblems: leader election, log replication, and safety invariants guaranteeing linearizability across 2f + 1 replicas.',
+          'sticky_note': 'Exam Focus: Diagram all 3 Raft invariants and derive the 2f + 1 majority quorum rule.',
+          'annotation_type': 'both',
+          'color_token': 'primary',
+          'is_exported_to_tutor': 0,
+          'created_at': nowMs - 7200000,
+          'updated_at': nowMs - 7200000,
+        },
+        {
+          'id': 'ann_cs405_01',
+          'document_id': 'doc_cs405_impeller',
+          'page_number': 1,
+          'paragraph_index': 0,
+          'excerpt_text': 'Impeller compiles all tessellation and fragment shaders ahead of time into deterministic SPIR-V and Metal bundles during app packaging.',
+          'sticky_note': 'Eliminates first-frame SkSL shader compilation jank.',
+          'annotation_type': 'both',
+          'color_token': 'tertiary',
+          'is_exported_to_tutor': 0,
+          'created_at': nowMs - 1800000,
+          'updated_at': nowMs - 1800000,
+        },
+      ];
+
+      for (final ann in annotations) {
+        await db.insert('document_annotations', ann);
       }
     },
   );

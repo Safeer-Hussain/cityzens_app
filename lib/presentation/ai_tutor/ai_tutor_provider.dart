@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/models/document_annotation.dart';
+import '../../data/models/research_document.dart';
 import '../../data/repositories/attendance_repository.dart';
 import '../../data/repositories/library_repository.dart';
 
@@ -107,39 +109,134 @@ class AiTutorProvider extends ChangeNotifier {
       );
 
       // 3. Stream token by token
-      final botMsgId = 'ai_${DateTime.now().millisecondsSinceEpoch}';
-      _messages.add(
-        AiChatMessage(
-          id: botMsgId,
-          text: '',
-          isUser: false,
-          timestamp: DateTime.now().millisecondsSinceEpoch,
-          isStreaming: true,
-        ),
-      );
-      notifyListeners();
-
-      final words = responseText.split(' ');
-      String accumulated = '';
-
-      for (int i = 0; i < words.length; i++) {
-        accumulated += (i == 0 ? '' : ' ') + words[i];
-        final msgIndex = _messages.indexWhere((m) => m.id == botMsgId);
-        if (msgIndex != -1) {
-          _messages[msgIndex] = _messages[msgIndex].copyWith(
-            text: accumulated,
-            isStreaming: i < words.length - 1,
-          );
-          notifyListeners();
-        }
-        await Future.delayed(const Duration(milliseconds: 28));
-      }
+      await _streamAssistantReply(responseText);
     } finally {
       // Strict rule: ALWAYS ensure isStreaming is reset to false
       _isStreaming = false;
       _transientStatus = null;
       notifyListeners();
     }
+  }
+
+  Future<void> importAnnotatedNotes({
+    required ResearchDocumentModel document,
+    required List<DocumentAnnotationModel> annotations,
+    String synthesisMode = 'Executive Summary',
+  }) async {
+    if (annotations.isEmpty || _isStreaming) return;
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final promptBuffer = StringBuffer();
+    promptBuffer.writeln(
+      'Annotated Reading Notes Export [${document.courseCode}] - $synthesisMode',
+    );
+    promptBuffer.writeln('Source: ${document.title} (${document.fileName})');
+    for (final ann in annotations) {
+      promptBuffer.writeln('');
+      promptBuffer.writeln('- [Page ${ann.pageNumber}] "${ann.excerptText}"');
+      if (ann.stickyNote.trim().isNotEmpty) {
+        promptBuffer.writeln('  Sticky Note: ${ann.stickyNote}');
+      }
+    }
+
+    _messages.add(
+      AiChatMessage(
+        id: 'user_notes_$now',
+        text: promptBuffer.toString().trim(),
+        isUser: true,
+        timestamp: now,
+      ),
+    );
+    notifyListeners();
+
+    _isStreaming = true;
+    _transientStatus =
+        'Synthesizing ${annotations.length} annotations from ${document.courseCode}...';
+    notifyListeners();
+
+    try {
+      await Future.delayed(const Duration(milliseconds: 300));
+      _transientStatus = null;
+
+      final responseText = _synthesizeReadingNotesResponse(
+        document: document,
+        annotations: annotations,
+        synthesisMode: synthesisMode,
+      );
+      await _streamAssistantReply(responseText);
+    } finally {
+      _isStreaming = false;
+      _transientStatus = null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _streamAssistantReply(String responseText) async {
+    final botMsgId = 'ai_${DateTime.now().millisecondsSinceEpoch}';
+    _messages.add(
+      AiChatMessage(
+        id: botMsgId,
+        text: '',
+        isUser: false,
+        timestamp: DateTime.now().millisecondsSinceEpoch,
+        isStreaming: true,
+      ),
+    );
+    notifyListeners();
+
+    final words = responseText.split(' ');
+    String accumulated = '';
+
+    for (int i = 0; i < words.length; i++) {
+      accumulated += (i == 0 ? '' : ' ') + words[i];
+      final msgIndex = _messages.indexWhere((m) => m.id == botMsgId);
+      if (msgIndex != -1) {
+        _messages[msgIndex] = _messages[msgIndex].copyWith(
+          text: accumulated,
+          isStreaming: i < words.length - 1,
+        );
+        notifyListeners();
+      }
+      await Future.delayed(const Duration(milliseconds: 18));
+    }
+  }
+
+  String _synthesizeReadingNotesResponse({
+    required ResearchDocumentModel document,
+    required List<DocumentAnnotationModel> annotations,
+    required String synthesisMode,
+  }) {
+    final buffer = StringBuffer();
+    buffer.writeln(
+      'AI Academic Companion Synthesis ($synthesisMode) for ${document.courseCode}:',
+    );
+    buffer.writeln('Document: "${document.title}" by ${document.authors}');
+    buffer.writeln('');
+    buffer.writeln(
+      'Synthesized ${annotations.length} annotated passage(s) from your PDF study session:',
+    );
+    for (int i = 0; i < annotations.length; i++) {
+      final ann = annotations[i];
+      final focus = ann.stickyNote.trim().isNotEmpty
+          ? ann.stickyNote.trim()
+          : ann.excerptText;
+      buffer.writeln('* [Page ${ann.pageNumber}] Point ${i + 1}: $focus');
+    }
+    buffer.writeln('');
+    if (synthesisMode == 'Flashcard Quiz Prompt') {
+      buffer.writeln(
+        'Self-Check Active Recall Question: Based on Page ${annotations.first.pageNumber}, explain the core mechanism highlighted in "${annotations.first.excerptText.substring(0, annotations.first.excerptText.length > 70 ? 70 : annotations.first.excerptText.length)}..." and compare failure boundaries.',
+      );
+    } else if (synthesisMode == 'Exam Key Takeaways') {
+      buffer.writeln(
+        'Exam Readiness Audit: Prioritize reviewing your highlighted terms on Page ${annotations.map((a) => a.pageNumber).toSet().join(", ")} and cross-link them into your SuperMemo-2 flashcard deck.',
+      );
+    } else {
+      buffer.writeln(
+        'Executive Summary Sync Complete: All ${annotations.length} highlights and sticky notes from ${document.fileName} are now indexed into our active study context. Ask follow-up questions to drill deeper.',
+      );
+    }
+    return buffer.toString();
   }
 
   String _generateAcademicResponse({

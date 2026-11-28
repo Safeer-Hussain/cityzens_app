@@ -32,6 +32,8 @@ import 'presentation/parking/parking_provider.dart';
 import 'data/repositories/parking_repository.dart';
 import 'presentation/timetable/timetable_provider.dart';
 import 'data/repositories/timetable_repository.dart';
+import 'presentation/research_reader/research_reader_provider.dart';
+import 'data/repositories/research_reader_repository.dart';
 import 'presentation/splash/splash_view.dart';
 
 void main() {
@@ -122,6 +124,11 @@ class CityzensApp extends StatelessWidget {
         ChangeNotifierProvider<TimetableProvider>(
           create: (_) =>
               TimetableProvider(repository: sl<TimetableRepository>()),
+        ),
+        ChangeNotifierProvider<ResearchReaderProvider>(
+          create: (_) => ResearchReaderProvider(
+            repository: sl<ResearchReaderRepository>(),
+          ),
         ),
       ],
       child: Consumer<ThemeProvider>(

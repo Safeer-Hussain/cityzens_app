@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import 'ai_tutor_provider.dart';
 
 class AiAcademicTutorView extends StatefulWidget {
-  const AiAcademicTutorView({super.key});
+  final bool showAppBar;
+
+  const AiAcademicTutorView({super.key, this.showAppBar = false});
 
   @override
   State<AiAcademicTutorView> createState() => _AiAcademicTutorViewState();
@@ -57,6 +59,21 @@ class _AiAcademicTutorViewState extends State<AiAcademicTutorView> {
       builder: (context, provider, _) {
         return Scaffold(
           backgroundColor: colors.surface,
+          appBar: widget.showAppBar
+              ? AppBar(
+                  toolbarHeight: isLandscape ? 36 : 52,
+                  backgroundColor: colors.surface,
+                  elevation: 0,
+                  title: Text(
+                    'AI Academic Companion',
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontWeight: FontWeight.w800,
+                      fontSize: isLandscape ? 14 : 17,
+                    ),
+                  ),
+                )
+              : null,
           resizeToAvoidBottomInset:
               true, // Essential: docks against software keyboard
           floatingActionButton: FloatingActionButton.small(
