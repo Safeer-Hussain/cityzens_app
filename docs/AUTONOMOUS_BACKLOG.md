@@ -49,7 +49,7 @@ This backlog defines 25 granular, production-ready engineering sprints. Promptin
   - Highlight and sticky note annotations stored in relational SQLite tables.
   - Export annotated reading notes directly to AI Academic Tutor.
 
-- [ ] **Sprint 10: Faculty Office Hours Appointment Scheduler**
+- [x] **Sprint 10: Faculty Office Hours Appointment Scheduler**
   - Faculty availability calendar with 15-minute consultation slots.
   - Agenda description form with academic topic tagging.
   - Cancellation and rescheduling audit trail in SQLite.

@@ -371,6 +371,59 @@ Future<AppDatabase> createTestDatabase() async {
         )
       ''');
 
+      await db.execute('''
+        CREATE TABLE faculty_members (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          title TEXT NOT NULL,
+          department TEXT NOT NULL,
+          office_location TEXT NOT NULL,
+          course_codes TEXT NOT NULL,
+          available_days TEXT NOT NULL,
+          slot_start_minutes INTEGER NOT NULL,
+          slot_end_minutes INTEGER NOT NULL,
+          slot_duration_minutes INTEGER NOT NULL DEFAULT 15,
+          specialties TEXT NOT NULL,
+          initials TEXT NOT NULL
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE office_hour_appointments (
+          id TEXT PRIMARY KEY,
+          faculty_id TEXT NOT NULL,
+          faculty_name TEXT NOT NULL,
+          office_location TEXT NOT NULL,
+          student_id TEXT NOT NULL,
+          student_name TEXT NOT NULL,
+          date_key TEXT NOT NULL,
+          start_time_minutes INTEGER NOT NULL,
+          end_time_minutes INTEGER NOT NULL,
+          agenda_description TEXT NOT NULL,
+          topic_tags TEXT NOT NULL,
+          status TEXT NOT NULL,
+          confirmation_code TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE office_hour_audit_log (
+          id TEXT PRIMARY KEY,
+          appointment_id TEXT NOT NULL,
+          faculty_name TEXT NOT NULL,
+          action TEXT NOT NULL,
+          previous_date_key TEXT,
+          previous_start_minutes INTEGER,
+          new_date_key TEXT,
+          new_start_minutes INTEGER,
+          reason TEXT NOT NULL,
+          performed_by TEXT NOT NULL,
+          timestamp INTEGER NOT NULL
+        )
+      ''');
+
       // Seed core test course
       await db.insert('courses', {
         'id': 'crs_01',
@@ -1386,6 +1439,96 @@ Future<AppDatabase> createTestDatabase() async {
       for (final ann in annotations) {
         await db.insert('document_annotations', ann);
       }
+
+      // Seed Faculty Office Hours Directory, Appointments & Audit Trail
+      var seedDate = DateTime(now.year, now.month, now.day);
+      while (seedDate.weekday > 5) {
+        seedDate = seedDate.add(const Duration(days: 1));
+      }
+      final seedDateKey =
+          '${seedDate.year.toString().padLeft(4, '0')}-${seedDate.month.toString().padLeft(2, '0')}-${seedDate.day.toString().padLeft(2, '0')}';
+
+      final facultyMembers = [
+        {
+          'id': 'fac_thorne',
+          'name': 'Dr. Aris Thorne',
+          'title': 'Associate Professor, Distributed Systems',
+          'department': 'Computer Science',
+          'office_location': 'Alan Turing Hall 318',
+          'course_codes': jsonEncode(['CS-401']),
+          'available_days': jsonEncode([1, 2, 3, 4, 5]),
+          'slot_start_minutes': 540,
+          'slot_end_minutes': 660,
+          'slot_duration_minutes': 15,
+          'specialties': jsonEncode(['Raft Consensus', 'Cloud Architecture']),
+          'initials': 'AT',
+        },
+        {
+          'id': 'fac_vance',
+          'name': 'Prof. Evelyn Vance',
+          'title': 'Professor, Mobile Systems & Compilers',
+          'department': 'Computer Science',
+          'office_location': 'Grace Hopper Hall 204',
+          'course_codes': jsonEncode(['CS-405']),
+          'available_days': jsonEncode([1, 2, 3, 4, 5]),
+          'slot_start_minutes': 660,
+          'slot_end_minutes': 780,
+          'slot_duration_minutes': 15,
+          'specialties': jsonEncode(['Impeller GPU', 'Flutter Runtime']),
+          'initials': 'EV',
+        },
+        {
+          'id': 'fac_holloway',
+          'name': 'Dr. Marcus Holloway',
+          'title': 'Assistant Professor, Applied AI',
+          'department': 'Artificial Intelligence',
+          'office_location': 'Shannon Computing Lab 210',
+          'course_codes': jsonEncode(['AI-410']),
+          'available_days': jsonEncode([1, 3, 5]),
+          'slot_start_minutes': 840,
+          'slot_end_minutes': 960,
+          'slot_duration_minutes': 15,
+          'specialties': jsonEncode(['Edge Transformers', 'KV Quantization']),
+          'initials': 'MH',
+        },
+      ];
+
+      for (final f in facultyMembers) {
+        await db.insert('faculty_members', f);
+      }
+
+      await db.insert('office_hour_appointments', {
+        'id': 'apt_oh_init_01',
+        'faculty_id': 'fac_thorne',
+        'faculty_name': 'Dr. Aris Thorne',
+        'office_location': 'Alan Turing Hall 318',
+        'student_id': 'CTZ-2026-8842',
+        'student_name': 'Safeer Hussain',
+        'date_key': seedDateKey,
+        'start_time_minutes': 555,
+        'end_time_minutes': 570,
+        'agenda_description':
+            'Review Raft leader election partition test cases.',
+        'topic_tags': jsonEncode(['Lab Debugging', 'Thesis Advising']),
+        'status': 'scheduled',
+        'confirmation_code': 'OH-401-7A2C',
+        'created_at': nowMs - 86400000,
+        'updated_at': nowMs - 86400000,
+      });
+
+      await db.insert('office_hour_audit_log', {
+        'id': 'aud_oh_init_01',
+        'appointment_id': 'apt_oh_init_01',
+        'faculty_name': 'Dr. Aris Thorne',
+        'action': 'created',
+        'previous_date_key': null,
+        'previous_start_minutes': null,
+        'new_date_key': seedDateKey,
+        'new_start_minutes': 555,
+        'reason': 'Initial 15-minute consultation reservation.',
+        'performed_by': 'Safeer Hussain',
+        'timestamp': nowMs - 86400000,
+      });
     },
   );
 

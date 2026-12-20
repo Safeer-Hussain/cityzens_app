@@ -8,6 +8,7 @@ import '../../cafeteria/cafeteria_hub_view.dart';
 import '../../parking/parking_radar_view.dart';
 import '../../timetable/timetable_resolver_view.dart';
 import '../../research_reader/research_reader_view.dart';
+import '../../office_hours/office_hours_view.dart';
 
 class DigitalIdCard extends StatelessWidget {
   final VoidCallback? onLongPressVersion;
@@ -553,6 +554,53 @@ class DigitalIdCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 6),
+                // Quick Access 9: Faculty Office Hours Appointment Scheduler
+                InkWell(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const OfficeHoursView(),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: colors.primary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.event_available_rounded,
+                          size: 14,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Faculty Office Hours Appointment Scheduler',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.primary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Divider(color: colors.outlineVariant),
                 const SizedBox(height: 4),
@@ -563,7 +611,7 @@ class DigitalIdCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     alignment: Alignment.center,
                     child: Text(
-                      'Cityzens v1.0.0+1 (Android SDK 36 • Impeller Safe) [Long Press for Recruiter Hub]',
+                      'Cityzens v1.0.2+3 (Android SDK 36 • Impeller Safe) [Long Press for Recruiter Hub]',
                       style: TextStyle(
                         color: colors.onSurfaceVariant,
                         fontSize: 9,

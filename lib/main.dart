@@ -34,6 +34,8 @@ import 'presentation/timetable/timetable_provider.dart';
 import 'data/repositories/timetable_repository.dart';
 import 'presentation/research_reader/research_reader_provider.dart';
 import 'data/repositories/research_reader_repository.dart';
+import 'presentation/office_hours/office_hours_provider.dart';
+import 'data/repositories/office_hours_repository.dart';
 import 'presentation/splash/splash_view.dart';
 
 void main() {
@@ -129,6 +131,10 @@ class CityzensApp extends StatelessWidget {
           create: (_) => ResearchReaderProvider(
             repository: sl<ResearchReaderRepository>(),
           ),
+        ),
+        ChangeNotifierProvider<OfficeHoursProvider>(
+          create: (_) =>
+              OfficeHoursProvider(repository: sl<OfficeHoursRepository>()),
         ),
       ],
       child: Consumer<ThemeProvider>(

@@ -18,6 +18,7 @@ import '../../data/repositories/cafeteria_repository.dart';
 import '../../data/repositories/parking_repository.dart';
 import '../../data/repositories/timetable_repository.dart';
 import '../../data/repositories/research_reader_repository.dart';
+import '../../data/repositories/office_hours_repository.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -72,5 +73,8 @@ Future<void> setupServiceLocator({
   sl.registerSingleton<TimetableRepository>(TimetableRepository(database: db));
   sl.registerSingleton<ResearchReaderRepository>(
     ResearchReaderRepository(database: db),
+  );
+  sl.registerSingleton<OfficeHoursRepository>(
+    OfficeHoursRepository(database: db),
   );
 }

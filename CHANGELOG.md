@@ -2,6 +2,25 @@
 
 All notable changes to the Cityzens App project are documented in this file.
 
+## [1.0.2+3] - 2026-12-20
+
+### Added
+- **Faculty Office Hours Appointment Scheduler (Sprint 10)**:
+  - Relational SQLite schema and seeding for `faculty_members`, `office_hour_appointments`, and `office_hour_audit_log`.
+  - Faculty availability weekday calendar with 15-minute consultation slot generation and transactional collision protection.
+  - Consultation booking modal with inline agenda validation (minimum 10 characters) and required academic topic tag selection.
+  - Full cancellation and rescheduling audit trail persisted in SQLite capturing previous/new slots, reasons, and timestamps.
+  - 360dp landscape master-detail layout with independent scroll controllers, Dark/Light theme parity, and unique FAB `heroTag: 'fab_office_hours_book'`.
+  - 10 new automated unit and widget tests covering slot intervals, conflict guards, rescheduling/cancellation audits, and landscape overflow safety.
+- **Research Paper PDF Reader & Local Annotation Sync (Sprint 09)**:
+  - Embedded multi-page course document viewer (`research_documents`) with zoom controls and SQLite reading progress bookmarking.
+  - Inline paragraph highlights, sticky notes (`document_annotations`), and category filters resolved dynamically from the active color scheme.
+  - Multi-select Markdown clipboard export and direct streaming synthesis bridge into the AI Academic Tutor.
+  - Automated unit and widget test suite validating annotation CRUD, AI sync, and 800x360 landscape parity.
+
+### Changed
+- Updated Digital Campus ID Card quick-access shortcuts with Faculty Office Hours Scheduler and synced displayed version badge to `v1.0.2+3`.
+
 ## [1.0.1+2] - 2026-11-18
 
 ### Added

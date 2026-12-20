@@ -295,6 +295,59 @@ class AppDatabase {
       )
     ''');
 
+    await _db!.execute('''
+      CREATE TABLE IF NOT EXISTS faculty_members (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        title TEXT NOT NULL,
+        department TEXT NOT NULL,
+        office_location TEXT NOT NULL,
+        course_codes TEXT NOT NULL,
+        available_days TEXT NOT NULL,
+        slot_start_minutes INTEGER NOT NULL,
+        slot_end_minutes INTEGER NOT NULL,
+        slot_duration_minutes INTEGER NOT NULL DEFAULT 15,
+        specialties TEXT NOT NULL,
+        initials TEXT NOT NULL
+      )
+    ''');
+
+    await _db!.execute('''
+      CREATE TABLE IF NOT EXISTS office_hour_appointments (
+        id TEXT PRIMARY KEY,
+        faculty_id TEXT NOT NULL,
+        faculty_name TEXT NOT NULL,
+        office_location TEXT NOT NULL,
+        student_id TEXT NOT NULL,
+        student_name TEXT NOT NULL,
+        date_key TEXT NOT NULL,
+        start_time_minutes INTEGER NOT NULL,
+        end_time_minutes INTEGER NOT NULL,
+        agenda_description TEXT NOT NULL,
+        topic_tags TEXT NOT NULL,
+        status TEXT NOT NULL,
+        confirmation_code TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await _db!.execute('''
+      CREATE TABLE IF NOT EXISTS office_hour_audit_log (
+        id TEXT PRIMARY KEY,
+        appointment_id TEXT NOT NULL,
+        faculty_name TEXT NOT NULL,
+        action TEXT NOT NULL,
+        previous_date_key TEXT,
+        previous_start_minutes INTEGER,
+        new_date_key TEXT,
+        new_start_minutes INTEGER,
+        reason TEXT NOT NULL,
+        performed_by TEXT NOT NULL,
+        timestamp INTEGER NOT NULL
+      )
+    ''');
+
     final transcriptCount =
         Sqflite.firstIntValue(
           await _db!.rawQuery('SELECT COUNT(*) FROM academic_transcripts'),
@@ -366,6 +419,15 @@ class AppDatabase {
         0;
     if (researchDocCount == 0) {
       await _seedResearchDocuments(_db!);
+    }
+
+    final facultyCount =
+        Sqflite.firstIntValue(
+          await _db!.rawQuery('SELECT COUNT(*) FROM faculty_members'),
+        ) ??
+        0;
+    if (facultyCount == 0) {
+      await _seedOfficeHoursData(_db!);
     }
   }
 
@@ -724,6 +786,59 @@ class AppDatabase {
         updated_at INTEGER NOT NULL
       )
     ''');
+
+    await db.execute('''
+      CREATE TABLE faculty_members (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        title TEXT NOT NULL,
+        department TEXT NOT NULL,
+        office_location TEXT NOT NULL,
+        course_codes TEXT NOT NULL,
+        available_days TEXT NOT NULL,
+        slot_start_minutes INTEGER NOT NULL,
+        slot_end_minutes INTEGER NOT NULL,
+        slot_duration_minutes INTEGER NOT NULL DEFAULT 15,
+        specialties TEXT NOT NULL,
+        initials TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE office_hour_appointments (
+        id TEXT PRIMARY KEY,
+        faculty_id TEXT NOT NULL,
+        faculty_name TEXT NOT NULL,
+        office_location TEXT NOT NULL,
+        student_id TEXT NOT NULL,
+        student_name TEXT NOT NULL,
+        date_key TEXT NOT NULL,
+        start_time_minutes INTEGER NOT NULL,
+        end_time_minutes INTEGER NOT NULL,
+        agenda_description TEXT NOT NULL,
+        topic_tags TEXT NOT NULL,
+        status TEXT NOT NULL,
+        confirmation_code TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE office_hour_audit_log (
+        id TEXT PRIMARY KEY,
+        appointment_id TEXT NOT NULL,
+        faculty_name TEXT NOT NULL,
+        action TEXT NOT NULL,
+        previous_date_key TEXT,
+        previous_start_minutes INTEGER,
+        new_date_key TEXT,
+        new_start_minutes INTEGER,
+        reason TEXT NOT NULL,
+        performed_by TEXT NOT NULL,
+        timestamp INTEGER NOT NULL
+      )
+    ''');
   }
 
   static Future<void> _seedInitialData(Database db) async {
@@ -1052,6 +1167,9 @@ class AppDatabase {
 
     // 13. Seed Research Documents & Local Annotations
     await _seedResearchDocuments(db);
+
+    // 14. Seed Faculty Office Hours Directory, Appointments & Audit Trail
+    await _seedOfficeHoursData(db);
   }
 
   static Future<void> _seedTranscripts(Database db) async {
@@ -2933,6 +3051,181 @@ class AppDatabase {
 
     for (final ann in annotations) {
       await db.insert('document_annotations', ann);
+    }
+  }
+
+  static String _nextWeekdayKey(DateTime from, List<int> allowedDays) {
+    var cursor = DateTime(from.year, from.month, from.day);
+    for (int i = 0; i < 14; i++) {
+      if (allowedDays.contains(cursor.weekday)) {
+        final y = cursor.year.toString().padLeft(4, '0');
+        final m = cursor.month.toString().padLeft(2, '0');
+        final d = cursor.day.toString().padLeft(2, '0');
+        return '$y-$m-$d';
+      }
+      cursor = cursor.add(const Duration(days: 1));
+    }
+    final y = cursor.year.toString().padLeft(4, '0');
+    final m = cursor.month.toString().padLeft(2, '0');
+    final d = cursor.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  static Future<void> _seedOfficeHoursData(Database db) async {
+    final now = DateTime.now();
+    final nowMs = now.millisecondsSinceEpoch;
+
+    final faculty = [
+      {
+        'id': 'fac_thorne',
+        'name': 'Dr. Aris Thorne',
+        'title': 'Associate Professor, Distributed Systems',
+        'department': 'Computer Science',
+        'office_location': 'Alan Turing Hall 318',
+        'course_codes': jsonEncode(['CS-401']),
+        'available_days': jsonEncode([1, 2, 3, 4, 5]),
+        'slot_start_minutes': 540, // 09:00
+        'slot_end_minutes': 660, // 11:00
+        'slot_duration_minutes': 15,
+        'specialties': jsonEncode(['Raft Consensus', 'Cloud Architecture']),
+        'initials': 'AT',
+      },
+      {
+        'id': 'fac_vance',
+        'name': 'Prof. Evelyn Vance',
+        'title': 'Professor, Mobile Systems & Compilers',
+        'department': 'Computer Science',
+        'office_location': 'Grace Hopper Hall 204',
+        'course_codes': jsonEncode(['CS-405']),
+        'available_days': jsonEncode([1, 2, 3, 4, 5]),
+        'slot_start_minutes': 660, // 11:00
+        'slot_end_minutes': 780, // 13:00
+        'slot_duration_minutes': 15,
+        'specialties': jsonEncode(['Impeller GPU', 'Flutter Runtime']),
+        'initials': 'EV',
+      },
+      {
+        'id': 'fac_holloway',
+        'name': 'Dr. Marcus Holloway',
+        'title': 'Assistant Professor, Applied AI',
+        'department': 'Artificial Intelligence',
+        'office_location': 'Shannon Computing Lab 210',
+        'course_codes': jsonEncode(['AI-410']),
+        'available_days': jsonEncode([1, 3, 5]),
+        'slot_start_minutes': 840, // 14:00
+        'slot_end_minutes': 960, // 16:00
+        'slot_duration_minutes': 15,
+        'specialties': jsonEncode(['Edge Transformers', 'KV Quantization']),
+        'initials': 'MH',
+      },
+      {
+        'id': 'fac_knuth',
+        'name': 'Dr. Donald Knuth',
+        'title': 'Chair, Formal Software Verification',
+        'department': 'Software Engineering',
+        'office_location': 'Shannon Tower 412',
+        'course_codes': jsonEncode(['SE-420']),
+        'available_days': jsonEncode([2, 4]),
+        'slot_start_minutes': 600, // 10:00
+        'slot_end_minutes': 720, // 12:00
+        'slot_duration_minutes': 15,
+        'specialties': jsonEncode(['TLA+ Proofs', 'Algorithms']),
+        'initials': 'DK',
+      },
+    ];
+
+    for (final f in faculty) {
+      await db.insert('faculty_members', f);
+    }
+
+    final thorneDate = _nextWeekdayKey(now, [1, 2, 3, 4, 5]);
+    final vanceDate = _nextWeekdayKey(now, [1, 2, 3, 4, 5]);
+
+    final appointments = [
+      {
+        'id': 'apt_oh_init_01',
+        'faculty_id': 'fac_thorne',
+        'faculty_name': 'Dr. Aris Thorne',
+        'office_location': 'Alan Turing Hall 318',
+        'student_id': 'CTZ-2026-8842',
+        'student_name': 'Safeer Hussain',
+        'date_key': thorneDate,
+        'start_time_minutes': 555, // 09:15
+        'end_time_minutes': 570, // 09:30
+        'agenda_description': 'Review Raft leader election partition test cases and quorum log compaction benchmarks.',
+        'topic_tags': jsonEncode(['Lab Debugging', 'Thesis Advising']),
+        'status': 'scheduled',
+        'confirmation_code': 'OH-401-7A2C',
+        'created_at': nowMs - 86400000,
+        'updated_at': nowMs - 86400000,
+      },
+      {
+        'id': 'apt_oh_init_02',
+        'faculty_id': 'fac_vance',
+        'faculty_name': 'Prof. Evelyn Vance',
+        'office_location': 'Grace Hopper Hall 204',
+        'student_id': 'CTZ-2026-8842',
+        'student_name': 'Safeer Hussain',
+        'date_key': vanceDate,
+        'start_time_minutes': 690, // 11:30
+        'end_time_minutes': 705, // 11:45
+        'agenda_description': 'Discuss Impeller shader warmup benchmarks on mid-tier Mali GPU devices.',
+        'topic_tags': jsonEncode(['Research Collaboration', 'Exam Review']),
+        'status': 'rescheduled',
+        'confirmation_code': 'OH-405-9E4B',
+        'created_at': nowMs - 86400000 * 2,
+        'updated_at': nowMs - 43200000,
+      },
+    ];
+
+    for (final a in appointments) {
+      await db.insert('office_hour_appointments', a);
+    }
+
+    final auditEntries = [
+      {
+        'id': 'aud_oh_init_01',
+        'appointment_id': 'apt_oh_init_01',
+        'faculty_name': 'Dr. Aris Thorne',
+        'action': 'created',
+        'previous_date_key': null,
+        'previous_start_minutes': null,
+        'new_date_key': thorneDate,
+        'new_start_minutes': 555,
+        'reason': 'Initial 15-minute consultation reservation.',
+        'performed_by': 'Safeer Hussain',
+        'timestamp': nowMs - 86400000,
+      },
+      {
+        'id': 'aud_oh_init_02',
+        'appointment_id': 'apt_oh_init_02',
+        'faculty_name': 'Prof. Evelyn Vance',
+        'action': 'created',
+        'previous_date_key': null,
+        'previous_start_minutes': null,
+        'new_date_key': vanceDate,
+        'new_start_minutes': 675,
+        'reason': 'Booked initial Impeller profiling review slot.',
+        'performed_by': 'Safeer Hussain',
+        'timestamp': nowMs - 86400000 * 2,
+      },
+      {
+        'id': 'aud_oh_init_03',
+        'appointment_id': 'apt_oh_init_02',
+        'faculty_name': 'Prof. Evelyn Vance',
+        'action': 'rescheduled',
+        'previous_date_key': vanceDate,
+        'previous_start_minutes': 675,
+        'new_date_key': vanceDate,
+        'new_start_minutes': 690,
+        'reason': 'Moved +15 minutes to resolve CS-401 lab overlap.',
+        'performed_by': 'Safeer Hussain',
+        'timestamp': nowMs - 43200000,
+      },
+    ];
+
+    for (final entry in auditEntries) {
+      await db.insert('office_hour_audit_log', entry);
     }
   }
 }
